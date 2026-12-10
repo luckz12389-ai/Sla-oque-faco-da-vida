@@ -1,0 +1,71 @@
+name: Descompactar site
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descompactar
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Nenhum zip encontrado."
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q -o "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            src="$tmp"
+            if [ -d "$tmp/dashboard" ]; then
+              src="$tmp/dashboard"
+            elif [ "$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] \
+               && [ -d "$(find "$tmp" -mindepth 1 -maxdepth 1)" ]; then
+              src="$(find "$tmp" -mindepth 1 -maxdepth 1)"
+            fi
+            cp -a "$src"/. .
+            rm -f "$z"
+          done
+
+      - name: Remover arquivos com segredos
+        run: |
+          find . -type f -name '.env*' -not -path './.git/*' -print -delete
+          rm -rf bot
+
+      - name: Garantir vercel.json correto
+        run: |
+          cat > vercel.json <<'EOF'
+          {
+            "framework": null,
+            "outputDirectory": "public",
+            "cleanUrls": true
+          }
+          EOF
+
+      - name: Checar chaves
+        run: |
+          if grep -rIlE --exclude-dir=.git 'sb_secret_[A-Za-z0-9_-]{20,}' . ; then
+            echo "::error::Chave secret encontrada nos arquivos."
+            exit 1
+          fi
+
+      - name: Salvar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Site descompactado automaticamente"
+          git push
