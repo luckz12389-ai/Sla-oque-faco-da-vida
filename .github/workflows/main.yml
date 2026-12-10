@@ -39,11 +39,10 @@ jobs:
             rm -f "$z"
           done
 
-      - name: Remover arquivos com segredos
+            - name: Remover arquivos com segredos
         run: |
-          find . -path ./.git -prune -o -type f -name '.env*' -print -delete
+          find . -type f -name '.env*' -not -path './.git/*' -print -delete
           rm -rf bot
-
       - name: Checar chaves
         run: |
           if grep -rIlE --exclude-dir=.git 'sb_secret_[A-Za-z0-9_-]{20,}' . ; then
