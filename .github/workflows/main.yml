@@ -39,14 +39,15 @@ jobs:
             rm -f "$z"
           done
 
-            - name: Remover arquivos com segredos
+      - name: Remover arquivos com segredos
         run: |
           find . -type f -name '.env*' -not -path './.git/*' -print -delete
           rm -rf bot
+
       - name: Checar chaves
         run: |
           if grep -rIlE --exclude-dir=.git 'sb_secret_[A-Za-z0-9_-]{20,}' . ; then
-            echo "::error::Chave secret encontrada nos arquivos. Troque a chave e refaça o zip."
+            echo "::error::Chave secret encontrada nos arquivos."
             exit 1
           fi
 
