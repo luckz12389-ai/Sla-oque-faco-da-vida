@@ -29,13 +29,27 @@ jobs:
             unzip -q -o "$z" -d "$tmp"
             rm -rf "$tmp/__MACOSX"
             src="$tmp"
-            if [ "$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] \
+            if [ -d "$tmp/dashboard" ]; then
+              src="$tmp/dashboard"
+            elif [ "$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] \
                && [ -d "$(find "$tmp" -mindepth 1 -maxdepth 1)" ]; then
               src="$(find "$tmp" -mindepth 1 -maxdepth 1)"
             fi
             cp -a "$src"/. .
             rm -f "$z"
           done
+
+      - name: Remover arquivos com segredos
+        run: |
+          find . -path ./.git -prune -o -type f -name '.env*' -print -delete
+          rm -rf bot
+
+      - name: Checar chaves
+        run: |
+          if grep -rIlE --exclude-dir=.git 'sb_secret_[A-Za-z0-9_-]{20,}' . ; then
+            echo "::error::Chave secret encontrada nos arquivos. Troque a chave e refaça o zip."
+            exit 1
+          fi
 
       - name: Salvar
         run: |
